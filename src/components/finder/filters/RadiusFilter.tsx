@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline'
-import { actions, cragFiltersStore } from '../../../js/stores'
+import { useCragFiltersStore } from '../../../js/stores'
 import { RadiusRangeSlider, radiusRangeToString, prettifyLabel } from '../../ui/RadiusRangeSlider'
 import FilterPopover, { MinMax } from '../../ui/FilterPopover'
 import TableView from '../../ui/TableView'
@@ -10,12 +10,13 @@ interface RadiusFilterProps {
 }
 
 const RadiusFilter = ({ isMobile = true }: RadiusFilterProps): JSX.Element => {
-  const initial = cragFiltersStore.use.radius()
+  const initial = useCragFiltersStore((state) => state.radius)
   const [range, setRange] = useState(initial)
+  const updateRadius = useCragFiltersStore((state) => state.updateRadius)
 
   const applyFn = useCallback(async (): Promise<any> => {
-    await actions.filters.updateRadius(range)
-  }, [range]
+    await updateRadius(range)
+  }, [range, updateRadius]
   )
 
   const { min, max } = radiusRangeToString(range)

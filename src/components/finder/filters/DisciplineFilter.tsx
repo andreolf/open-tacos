@@ -1,6 +1,6 @@
 import FilterPopover from '../../ui/FilterPopover'
 import DisciplineGroup from '../../DisciplineGroup'
-import { actions, cragFiltersStore } from '../../../js/stores/index'
+import { useCragFiltersStore } from '../../../js/stores/index'
 import { useCallback, useState } from 'react'
 import { ClimbDisciplineRecord } from '../../../js/types'
 
@@ -11,15 +11,19 @@ interface DisciplineProps {
  * Discipline Filter Popover
  */
 export default function DisciplineFilter ({ isMobile = true }: DisciplineProps): JSX.Element {
-  const { trad, sport, tr, boulder } = cragFiltersStore.useStore()
+  const trad = useCragFiltersStore((state) => state.trad)
+  const sport = useCragFiltersStore((state) => state.sport)
+  const tr = useCragFiltersStore((state) => state.tr)
+  const boulder = useCragFiltersStore((state) => state.boulder)
+  const updateClimbTypes = useCragFiltersStore((state) => state.updateClimbTypes)
 
   const defaultTypes: Partial<ClimbDisciplineRecord> = { trad, sport, tr, bouldering: boulder }
 
   const [climbTypes, setClimbTypes] = useState<Partial<ClimbDisciplineRecord>>(defaultTypes)
 
   const applyFn = useCallback((): void => {
-    void actions.filters.updateClimbTypes(climbTypes)
-  }, [climbTypes])
+    void updateClimbTypes(climbTypes)
+  }, [climbTypes, updateClimbTypes])
 
   return (
     <FilterPopover

@@ -1,14 +1,18 @@
-import { createStore, mapValuesKey } from '@udecode/zustood'
+import { create } from 'zustand'
+import { devtools } from 'zustand/middleware'
+import { produce } from 'immer'
 
-// import produce from 'immer'
-
-interface AddCountryProps {
+interface AddCountryState {
   isoCode: string | undefined
   official: string | undefined
   steps: boolean[]
 }
 
-interface AddAreaProps {
+interface AddCountryStore extends AddCountryState {
+  recordStep1: (state: any, solved: boolean) => void
+}
+
+interface AddAreaState {
   name: string
   shortCode?: string
   refContext: string
@@ -21,13 +25,24 @@ interface AddAreaProps {
   steps: boolean[]
 }
 
-const INITIAL_COUNTRY_STATE: AddCountryProps = {
+interface AddAreaStore extends AddAreaState {
+  recordStep1a: (name: string, lnglat: number[], countryCode: string) => void
+  resetLocation: () => void
+  recordStep1b: (name: string, data: string) => void
+  resetStep1b: () => void
+  recordStep2: (complete: boolean) => void
+  recordStepFinal: () => void
+  resetStepFinal: () => void
+  resetAll: () => void
+}
+
+const INITIAL_COUNTRY_STATE: AddCountryState = {
   isoCode: undefined,
   official: undefined,
   steps: [false]
 }
 
-const INITIAL_AREA_STATE: AddAreaProps = {
+const INITIAL_AREA_STATE: AddAreaState = {
   name: '',
   refContext: '',
   refContextData: {
@@ -39,88 +54,104 @@ const INITIAL_AREA_STATE: AddAreaProps = {
   steps: [false, false, false]
 }
 
-const STORE_OPTS = {}
-
-export const addCountryStore = createStore('addCountry')(INITIAL_COUNTRY_STATE, STORE_OPTS)
-  .extendActions((set, get, api) => ({
-    recordStep1: (state: any, solved: boolean) => {
-      set.isoCode(state.isoCode)
-      set.official(state.official)
-      set.steps([true])
-    }
-  }))
-
-export const addAreaStore = createStore('addArea')(INITIAL_AREA_STATE, STORE_OPTS)
-  .extendActions((set, get, api) => ({
-    recordStep1a: (name: string, lnglat: number[], countryCode: string) => {
-      api.set.state(draft => {
-        draft.refContext = name
-        draft.refContextData = {
-          latlng: [lnglat[1], lnglat[0]],
-          countryCode
-        }
-        draft.steps[0] = true
-      })
-    },
-    resetLocation: () => {
-      api.set.state(draft => {
-        draft.refContext = ''
-        draft.refContextData = {
-          latlng: [0, 0],
-          countryCode: ''
-        }
-        draft.steps[0] = false
-        // also reset step 2
-        draft.refAreaName = ''
-        draft.refAreaData = ''
-      })
-    }
-  }))
-  .extendActions((set, get, api) => ({
-    recordStep1b: (name: string, data: string) => {
-      api.set.state(draft => {
-        draft.refAreaName = name
-        draft.refAreaData = data
-      })
-    },
-    resetStep1b: () => {
-      api.set.state(draft => {
-        draft.refAreaName = ''
-        draft.refAreaData = ''
-      })
-    },
-    recordStep2: (complete: boolean) => {
-      api.set.state(draft => {
-        draft.steps[1] = complete
-      })
-    },
-    recordStepFinal: () => {
-      api.set.state(draft => {
-        draft.steps[2] = true
-      })
-    },
-    resetStepFinal: () => {
-      api.set.state(draft => {
-        draft.steps[2] = false
-      })
-    },
-    resetAll: () => {
-      api.set.mergeState(INITIAL_AREA_STATE)
-    }
-  }))
-
-// Global store
-export const rootStore = {
-  addCountryStore,
-  addAreaStore
+const COUNTRY_OPTIONS = {
+  name: 'addCountry',
+  enabled: process?.env?.NEXT_PUBLIC_DEVTOOLS_ENABLED === 'true'
 }
 
-// Global hook selectors
-/* eslint-disable-next-line */
-export const useWizardStore = () => mapValuesKey('use', rootStore)
+const AREA_OPTIONS = {
+  name: 'addArea',
+  enabled: process?.env?.NEXT_PUBLIC_DEVTOOLS_ENABLED === 'true'
+}
 
-// Global getter selectors
-export const wizardStore = mapValuesKey('get', rootStore)
+export const useAddCountryStore = create<AddCountryStore>()(devtools((set, get) => ({
+  ...INITIAL_COUNTRY_STATE,
 
-// Global actions
-export const wizardActions = mapValuesKey('set', rootStore)
+  recordStep1: (state: any, solved: boolean) => {
+    set({
+      isoCode: state.isoCode,
+      official: state.official,
+      steps: [true]
+    }, false, 'recordStep1')
+  }
+}), COUNTRY_OPTIONS))
+
+export const useAddAreaStore = create<AddAreaStore>()(devtools((set, get) => ({
+  ...INITIAL_AREA_STATE,
+
+  recordStep1a: (name: string, lnglat: number[], countryCode: string) => {
+    set(produce((draft: AddAreaState) => {
+      draft.refContext = name
+      draft.refContextData = {
+        latlng: [lnglat[1], lnglat[0]],
+        countryCode
+      }
+      draft.steps[0] = true
+    }), false, 'recordStep1a')
+  },
+
+  resetLocation: () => {
+    set(produce((draft: AddAreaState) => {
+      draft.refContext = ''
+      draft.refContextData = {
+        latlng: [0, 0],
+        countryCode: ''
+      }
+      draft.steps[0] = false
+      draft.refAreaName = ''
+      draft.refAreaData = ''
+    }), false, 'resetLocation')
+  },
+
+  recordStep1b: (name: string, data: string) => {
+    set(produce((draft: AddAreaState) => {
+      draft.refAreaName = name
+      draft.refAreaData = data
+    }), false, 'recordStep1b')
+  },
+
+  resetStep1b: () => {
+    set(produce((draft: AddAreaState) => {
+      draft.refAreaName = ''
+      draft.refAreaData = ''
+    }), false, 'resetStep1b')
+  },
+
+  recordStep2: (complete: boolean) => {
+    set(produce((draft: AddAreaState) => {
+      draft.steps[1] = complete
+    }), false, 'recordStep2')
+  },
+
+  recordStepFinal: () => {
+    set(produce((draft: AddAreaState) => {
+      draft.steps[2] = true
+    }), false, 'recordStepFinal')
+  },
+
+  resetStepFinal: () => {
+    set(produce((draft: AddAreaState) => {
+      draft.steps[2] = false
+    }), false, 'resetStepFinal')
+  },
+
+  resetAll: () => {
+    set(INITIAL_AREA_STATE, false, 'resetAll')
+  }
+}), AREA_OPTIONS))
+
+// Legacy exports for backward compatibility
+export const useWizardStore = (): { addCountryStore: typeof useAddCountryStore, addAreaStore: typeof useAddAreaStore } => ({
+  addCountryStore: useAddCountryStore,
+  addAreaStore: useAddAreaStore
+})
+
+export const wizardStore = {
+  addCountryStore: useAddCountryStore.getState,
+  addAreaStore: useAddAreaStore.getState
+}
+
+export const wizardActions = {
+  addCountryStore: useAddCountryStore.getState,
+  addAreaStore: useAddAreaStore.getState
+}

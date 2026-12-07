@@ -1,8 +1,9 @@
-import { createStore } from '@udecode/zustood'
+import { create } from 'zustand'
+import { devtools } from 'zustand/middleware'
 
 import type { MediaType, MediaWithTags } from '../../js/types'
 
-interface UserMediaStateProps {
+interface UserMediaState {
   uid: string | null
   imageList: MediaType[]
   initialized: boolean
@@ -10,7 +11,12 @@ interface UserMediaStateProps {
   photoList: MediaWithTags[]
 }
 
-const INITIAL_STATE: UserMediaStateProps = {
+interface UserMediaStore extends UserMediaState {
+  setPhotoUploadErrorMessage: (errorMessage: string | null) => Promise<void>
+  setPhotoList: (photoList: MediaWithTags[] | []) => Promise<void>
+}
+
+const INITIAL_STATE: UserMediaState = {
   uid: null,
   imageList: [],
   initialized: false,
@@ -18,28 +24,32 @@ const INITIAL_STATE: UserMediaStateProps = {
   photoList: []
 }
 
-const STORE_OPTS = {}
+const OPTIONS = {
+  name: 'userMedia',
+  enabled: process?.env?.NEXT_PUBLIC_DEVTOOLS_ENABLED === 'true'
+}
 
-export const userMediaStore = createStore('userMedia')(INITIAL_STATE, STORE_OPTS)
-  .extendActions((set, get, api) => ({
-    /**
-     *
-     * @param errorMessage
-     * @returns
-     */
-    setPhotoUploadErrorMessage: async (errorMessage: string | null) => {
-      set.photoUploadErrorMessage(errorMessage)
-    }
-  })).extendActions((set, get, api) => ({
-    /**
-     *
-     * @param photoList
-     * @returns
-     */
-    setPhotoList: async (photoList: MediaWithTags[] | []) => {
-      set.photoList(photoList)
-    }
-  }))
+export const useUserMediaStore = create<UserMediaStore>()(devtools((set, get) => ({
+  ...INITIAL_STATE,
+
+  /**
+   *
+   * @param errorMessage
+   * @returns
+   */
+  setPhotoUploadErrorMessage: async (errorMessage: string | null) => {
+    set({ photoUploadErrorMessage: errorMessage }, false, 'setPhotoUploadErrorMessage')
+  },
+
+  /**
+   *
+   * @param photoList
+   * @returns
+   */
+  setPhotoList: async (photoList: MediaWithTags[] | []) => {
+    set({ photoList }, false, 'setPhotoList')
+  }
+}), OPTIONS))
 
 /**
  * TODO: put this behind a protected API

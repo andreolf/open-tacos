@@ -1,4 +1,4 @@
-import { cragFiltersStore } from '../../js/stores'
+import { useCragFiltersStore } from '../../js/stores'
 import { CountByDisciplineType } from '../../js/types'
 
 const DISCIPLINES = [
@@ -17,9 +17,12 @@ interface DTableProps {
  * @param CountByDisciplineType stat aggregate
  */
 const DTable = ({ byDisciplineAgg }: DTableProps): JSX.Element => {
-  const { trad, sport, boulder, tr } = cragFiltersStore.get
-  const [myLowFreeBand, myHighFreeBand] = cragFiltersStore.get.freeBandRange()
-  const [myLowBoulderBand, myHighBoulderBand] = cragFiltersStore.get.boulderBandRange()
+  const trad = useCragFiltersStore((state) => state.trad)
+  const sport = useCragFiltersStore((state) => state.sport)
+  const boulder = useCragFiltersStore((state) => state.boulder)
+  const tr = useCragFiltersStore((state) => state.tr)
+  const [myLowFreeBand, myHighFreeBand] = useCragFiltersStore((state) => state.freeBandRange())
+  const [myLowBoulderBand, myHighBoulderBand] = useCragFiltersStore((state) => state.boulderBandRange())
   return (
     <table
       className='table-fixed text-sm rounded border-separate'
@@ -61,7 +64,7 @@ const DTable = ({ byDisciplineAgg }: DTableProps): JSX.Element => {
                 // @ts-expect-error
                 {...byDisciplineAgg[d]?.bands}
                 myRange={[myLowBand, myHighBand]}
-                highlighted={shouldHighlight(d, trad(), sport(), boulder(), tr())}
+                highlighted={shouldHighlight(d, trad, sport, boulder, tr)}
               />
             )
           })

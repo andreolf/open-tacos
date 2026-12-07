@@ -27,17 +27,22 @@ const byDisciplineAggBoulderSport = {
   tr: null
 }
 
+const mockState = {
+  trad: false,
+  sport: true,
+  boulder: true,
+  tr: true,
+  freeBandRange: () => [0, 1],
+  boulderBandRange: () => [0, 1]
+}
+
 jest.mock('../../../js/stores/index', () => ({
-  cragFiltersStore: {
-    get: {
-      trad: () => false,
-      sport: jest.fn().mockReturnValue(true),
-      boulder: jest.fn().mockReturnValue(true),
-      tr: () => true,
-      freeBandRange: () => [0, 1],
-      boulderBandRange: () => [0, 1]
+  useCragFiltersStore: jest.fn((selector) => {
+    if (typeof selector === 'function') {
+      return selector(mockState)
     }
-  }
+    return mockState
+  })
 }))
 
 const mockedStore = jest.requireMock('../../../js/stores/index')
@@ -71,7 +76,7 @@ describe('DTable', () => {
   })
 
   test('DTable highlights my disciplines and updates when user unchecks a discipline', () => {
-    (mockedStore.cragFiltersStore.get.boulder as jest.Mock).mockReturnValue(false) // user unchecks 'bouldering'
+    mockState.boulder = false // user unchecks 'bouldering'
     render(<DTable byDisciplineAgg={byDisciplineAggBoulderSport} />)
 
     const boulderingRow = screen.getByRole('row', { name: /boulder/i })
@@ -82,16 +87,16 @@ describe('DTable', () => {
   })
 
   test('DTable highlights my disciplines and updates when user unchecks and rechecks a discipline', () => {
-    (mockedStore.cragFiltersStore.get.boulder as jest.Mock).mockReturnValue(false) // user unchecks 'bouldering'
+    mockState.boulder = false // user unchecks 'bouldering'
     const { rerender } = render(<DTable byDisciplineAgg={byDisciplineAggBoulderSport} />)
 
     const boulderingRow = screen.getByRole('row', { name: /boulder/i })
     expect(boulderingRow.childNodes[1]).not.toHaveClass('dtable-highlight')
 
     const sportRow = screen.getByRole('row', { name: /sport/i })
-    expect(sportRow.childNodes[1]).toHaveClass('dtable-highlight');
+    expect(sportRow.childNodes[1]).toHaveClass('dtable-highlight')
 
-    (mockedStore.cragFiltersStore.get.boulder as jest.Mock).mockReturnValue(true) // user rechecks 'bouldering'
+    mockState.boulder = true // user rechecks 'bouldering'
     rerender(<DTable byDisciplineAgg={byDisciplineAggBoulderSport} />)
     expect(boulderingRow.childNodes[1]).toHaveClass('dtable-highlight')
   })

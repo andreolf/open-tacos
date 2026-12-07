@@ -11,15 +11,17 @@ const getPhotoUploadErrorMessageFn = jest.fn()
 const setPhotoUploadErrorMessageFn = jest.fn()
 
 jest.mock('../../../js/stores/media', () => ({
-  __esModule: 'true',
-  userMediaStore: {
-    use: {
-      photoUploadErrorMessage: getPhotoUploadErrorMessageFn
-    },
-    set: {
-      setPhotoUploadErrorMessage: setPhotoUploadErrorMessageFn
+  __esModule: true,
+  useUserMediaStore: jest.fn((selector) => {
+    if (typeof selector === 'function') {
+      const state = {
+        photoUploadErrorMessage: getPhotoUploadErrorMessageFn(),
+        setPhotoUploadErrorMessage: setPhotoUploadErrorMessageFn
+      }
+      return selector(state)
     }
-  }
+    return { photoUploadErrorMessage: getPhotoUploadErrorMessageFn() }
+  })
 }))
 
 let HeaderComponent
@@ -36,6 +38,12 @@ describe('Test photo upload error popup', () => {
     const user = userEvent.setup({ skipHover: true })
 
     getPhotoUploadErrorMessageFn.mockReturnValue(null)
+
+    const { useUserMediaStore } = await import('../../../js/stores/media')
+    // @ts-expect-error
+    useUserMediaStore.getState = jest.fn(() => ({
+      setPhotoUploadErrorMessage: setPhotoUploadErrorMessageFn
+    }))
 
     render(<HeaderComponent />)
 

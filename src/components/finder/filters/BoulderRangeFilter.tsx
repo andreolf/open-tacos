@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import FilterPopover, { MinMax } from '../../ui/FilterPopover'
 import BoulderRangeSlider, { BOULDER_DEFS } from '../../ui/BoulderRangeSlider'
-import { actions, cragFiltersStore } from '../../../js/stores'
+import { useCragFiltersStore } from '../../../js/stores'
 import TableView from '../../ui/TableView'
 
 interface BoulderRangeFilterProps {
@@ -12,15 +12,16 @@ interface BoulderRangeFilterProps {
  * Boulder climb grade range selector
  */
 const BoulderRangeFilter = ({ isMobile = true }: BoulderRangeFilterProps): JSX.Element => {
-  const initialRange = cragFiltersStore.use.boulderRange()
+  const initialRange = useCragFiltersStore((state) => state.boulderRange)
   const [range, setRange] = useState(initialRange)
+  const updateBoulderRange = useCragFiltersStore((state) => state.updateBoulderRange)
 
   const applyFn = useCallback((): void => {
-    void actions.filters.updateBoulderRange(range)
-  }, [range]
+    void updateBoulderRange(range)
+  }, [range, updateBoulderRange]
   )
 
-  const displayRange = cragFiltersStore.get.displayBoulderRange()
+  const displayRange = useCragFiltersStore((state) => state.displayBoulderRange())
   return (
     <FilterPopover
       mobileLabel='V Grade'

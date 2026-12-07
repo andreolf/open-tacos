@@ -1,5 +1,5 @@
 import { saveAs } from 'file-saver'
-import { store } from '../../js/stores'
+import { useCragFiltersStore } from '../../js/stores'
 
 export default function DownloadLink (): JSX.Element {
   return (
@@ -14,6 +14,6 @@ export default function DownloadLink (): JSX.Element {
 }
 
 const saveFile = (): void => {
-  const blob = new Blob([JSON.stringify(store.filters.allGeoJson())], { type: 'text/plain;charset=utf-8' })
+  const blob = new Blob([JSON.stringify(useCragFiltersStore.getState().allGeoJson)], { type: 'text/plain;charset=utf-8' })
   saveAs(blob, 'climbing-data.geojson')
 }

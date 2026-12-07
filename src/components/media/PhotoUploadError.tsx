@@ -1,4 +1,4 @@
-import { userMediaStore } from '../../js/stores/media'
+import { useUserMediaStore } from '../../js/stores/media'
 import { ErrorAlert } from '../edit/alerts/Alerts'
 import { AlertAction } from '../ui/micro/AlertDialogue'
 
@@ -6,7 +6,7 @@ interface PhotoUploadErrorMessageProps {
   photoUploadErrorMessage: string
 }
 
-const onClose = (): void => { void userMediaStore.set.setPhotoUploadErrorMessage(null) }
+const onClose = (): void => { void useUserMediaStore.getState().setPhotoUploadErrorMessage(null) }
 
 const PhotoUploadError = ({ photoUploadErrorMessage }: PhotoUploadErrorMessageProps): JSX.Element => (
   <ErrorAlert description={photoUploadErrorMessage}>

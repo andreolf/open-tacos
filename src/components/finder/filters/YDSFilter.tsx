@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import FilterPopover, { MinMax } from '../../ui/FilterPopover'
 import YDSRangeSlider, { YDS_DEFS } from '../../ui/YDSRangeSlider'
-import { actions, cragFiltersStore } from '../../../js/stores'
+import { useCragFiltersStore } from '../../../js/stores'
 import TableView from '../../ui/TableView'
 interface YDSFilterProps {
   isMobile?: boolean
@@ -11,15 +11,16 @@ interface YDSFilterProps {
  * Free climb grade range selector
  */
 const YDSFilter = ({ isMobile = true }: YDSFilterProps): JSX.Element => {
-  const initialRange = cragFiltersStore.use.freeRange()
+  const initialRange = useCragFiltersStore((state) => state.freeRange)
   const [range, setRange] = useState(initialRange)
+  const updateFreeRange = useCragFiltersStore((state) => state.updateFreeRange)
 
   const applyFn = useCallback((): void => {
-    void actions.filters.updateFreeRange(range)
-  }, [range]
+    void updateFreeRange(range)
+  }, [range, updateFreeRange]
   )
 
-  const displayRange = cragFiltersStore.get.displayFreeRange()
+  const displayRange = useCragFiltersStore((state) => state.displayFreeRange())
   return (
     <FilterPopover
       mobileLabel='YDS'

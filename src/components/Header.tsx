@@ -4,7 +4,7 @@ import MobileTabletAppBar from './MobileAppBar'
 import DesktopAppBar from './DesktopAppBar'
 import useResponsive from '../js/hooks/useResponsive'
 import PhotoUploadError from './media/PhotoUploadError'
-import { userMediaStore } from '../js/stores/media'
+import { useUserMediaStore } from '../js/stores/media'
 
 const NAV_BAR_IDENTIFIER = 'tacos-nav-bar'
 
@@ -18,7 +18,7 @@ interface HeaderProps {
 export default function Header (props: HeaderProps): JSX.Element {
   const { isTablet, isMobile } = useResponsive()
   const includeFilters = Boolean(props.showFilterBar)
-  const photoUploadErrorMessage = userMediaStore.use.photoUploadErrorMessage()
+  const photoUploadErrorMessage = useUserMediaStore((state) => state.photoUploadErrorMessage)
   const isPhotoError = photoUploadErrorMessage !== null
 
   return (
