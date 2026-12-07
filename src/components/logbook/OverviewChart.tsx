@@ -1,3 +1,5 @@
+'use client'
+import { useState } from 'react'
 import {
   ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, Bar, Line,
   Tooltip, LineProps, Brush
@@ -7,31 +9,68 @@ import { lastDayOfMonth, format } from 'date-fns'
 import { linearRegression, linearRegressionLine, minSorted, maxSorted, medianSorted } from 'simple-statistics'
 
 import { TickType } from '../../js/types'
-import { ydsScale, vScale, tickFormatScoreToYdsVscale } from './DifficultyPyramid'
+import { ydsScale, vScale } from './DifficultyPyramid'
 
 export interface OverviewChartProps {
   tickList: TickType[]
+}
+
+type DisciplineFilter = 'all' | 'route' | 'boulder'
+
+const isRouteGrade = (grade: string): boolean => {
+  // @ts-expect-error
+  const score = ydsScale?.getScore(grade)?.[0] as number ?? -1
+  return score > 0
+}
+
+const isBoulderGrade = (grade: string): boolean => {
+  // @ts-expect-error
+  const score = vScale?.getScore(grade)?.[0] as number ?? -1
+  return score > 0
+}
+
+const tickFormatScoreToYds = (value: string): string => {
+  if (value == null) return ''
+  return ydsScale?.getGrade(parseInt(value)) ?? ''
+}
+
+const tickFormatScoreToVscale = (value: string): string => {
+  if (value == null) return ''
+  return vScale?.getGrade(parseInt(value)) ?? ''
 }
 
 /**
  * Proof of concept chart showing climbs aggregated by a time interval
  */
 const OverviewChart: React.FC<OverviewChartProps> = ({ tickList }) => {
+  const [disciplineFilter, setDisciplineFilter] = useState<DisciplineFilter>('all')
+
   if (tickList == null || tickList.length < 1) return null
 
-  const agg = groupBy(tickList, getYearMonthFromDate)
+  // Filter ticks based on selected discipline
+  const filteredTicks = disciplineFilter === 'all'
+    ? tickList
+    : tickList.filter(tick => {
+      if (disciplineFilter === 'route') return isRouteGrade(tick.grade)
+      if (disciplineFilter === 'boulder') return isBoulderGrade(tick.grade)
+      return true
+    })
+
+  const agg = groupBy(filteredTicks, getYearMonthFromDate)
 
   const xyRegressionData: number[][] = []
 
   const chartData: ChartDataPayloadProps[] = Object.entries(agg).map(value => {
     const x = parseInt(value[0])
     const gradeScores = value[1].reduce<number[]>((acc, curr) => {
-      // @ts-expect-error
-      let score = ydsScale?.getScore(curr.grade)?.[0] as number ?? -1
-
-      if (score < 0) {
+      let score = -1
+      if (disciplineFilter === 'route' || disciplineFilter === 'all') {
         // @ts-expect-error
-        score = vScale?.getScore(curr.grade)[0] as number ?? -1
+        score = ydsScale?.getScore(curr.grade)?.[0] as number ?? -1
+      }
+      if (score < 0 && (disciplineFilter === 'boulder' || disciplineFilter === 'all')) {
+        // @ts-expect-error
+        score = vScale?.getScore(curr.grade)?.[0] as number ?? -1
       }
       if (score > 0) {
         acc.push(score)
@@ -66,11 +105,33 @@ const OverviewChart: React.FC<OverviewChartProps> = ({ tickList }) => {
     return acc
   }, [])
 
+  const tickFormatter = disciplineFilter === 'boulder' ? tickFormatScoreToVscale : tickFormatScoreToYds
+
   return (
     <div className='w-full'>
-      <h3 className='ml-16 py-4'>
-        Climb History
-      </h3>
+      <div className='flex items-center justify-between ml-16 py-4'>
+        <h3>Climb History</h3>
+        <div className='flex gap-2 mr-4'>
+          <button
+            className={`btn btn-xs ${disciplineFilter === 'all' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => { setDisciplineFilter('all') }}
+          >
+            All
+          </button>
+          <button
+            className={`btn btn-xs ${disciplineFilter === 'route' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => { setDisciplineFilter('route') }}
+          >
+            Routes (YDS)
+          </button>
+          <button
+            className={`btn btn-xs ${disciplineFilter === 'boulder' ? 'btn-primary' : 'btn-ghost'}`}
+            onClick={() => { setDisciplineFilter('boulder') }}
+          >
+            Boulder (V-scale)
+          </button>
+        </div>
+      </div>
       <ResponsiveContainer height={350}>
         <ComposedChart
           data={chartData2}
@@ -79,7 +140,7 @@ const OverviewChart: React.FC<OverviewChartProps> = ({ tickList }) => {
         >
           <CartesianGrid stroke='#f5f5f5' />
           <YAxis
-            yAxisId='score' stroke='rgb(15 23 42)' tick={{ fontSize: '10' }} tickFormatter={tickFormatScoreToYdsVscale}
+            yAxisId='score' stroke='rgb(15 23 42)' tick={{ fontSize: '10' }} tickFormatter={tickFormatter}
           />
 
           <Line
@@ -173,12 +234,18 @@ const CustomizeMedianDot: React.FC<LineProps & { payload?: ChartDataPayloadProps
 
 const CustomTooltip: React.FC<any> = ({ active, payload, label }) => {
   if (active === true && payload != null && payload.length > 0) {
+    const score = payload[0].value
+    // Determine which grade scale to use based on the score
+    const ydsGrade = ydsScale?.getGrade(score) ?? ''
+    const vGrade = vScale?.getGrade(score) ?? ''
+    const gradeLabel = ydsGrade !== '' ? ydsGrade : vGrade
+
     return (
       <div className='bg-info p-4 rounded-btn'>
         <div>Total climbs: <span className='font-semibold'>{payload[4].value}</span></div>
-        <div>Median: {tickFormatScoreToYdsVscale(payload[0].value)}</div>
-        <div>Low: {tickFormatScoreToYdsVscale(payload[1].value)}</div>
-        <div>High: {tickFormatScoreToYdsVscale(payload[2].value)}</div>
+        <div>Median: {gradeLabel}</div>
+        <div>Low: {ydsScale?.getGrade(payload[1].value) ?? vScale?.getGrade(payload[1].value) ?? ''}</div>
+        <div>High: {ydsScale?.getGrade(payload[2].value) ?? vScale?.getGrade(payload[2].value) ?? ''}</div>
       </div>
     )
   }
