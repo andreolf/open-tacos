@@ -169,6 +169,33 @@ export default class Grade {
     return getScale(this.gradescales.sport)?.name.toUpperCase() ?? ''
   }
 
+  /**
+   * Get a numeric score for the grade for sorting purposes
+   * @returns numeric score or null if grade cannot be scored
+   */
+  getScore (): number | null {
+    const gradeString = this.toString()
+    if (gradeString == null || gradeString === '') return null
+
+    let scale
+    if (this.isBouldering()) {
+      scale = getScale(this.gradescales.bouldering)
+    } else if (this.isYDS()) {
+      scale = getScale(this.gradescales.sport)
+    } else if (this.isIce()) {
+      scale = getScale(this.gradescales.ice)
+    }
+
+    if (scale == null) return null
+
+    const score = scale.getScore(gradeString)
+    // getScore can return an array for grades with ranges, take the first value
+    if (Array.isArray(score)) {
+      return score[0] ?? null
+    }
+    return score ?? null
+  }
+
   get boulderingValidationRules (): RulesType {
     const isValidGrade = (userInput: string): string | undefined => {
       if (userInput == null || userInput === '') return undefined

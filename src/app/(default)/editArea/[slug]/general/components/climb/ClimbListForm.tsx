@@ -1,3 +1,5 @@
+'use client'
+import { useMemo } from 'react'
 import clx from 'classnames'
 import { AreaMetadataType, ClimbDisciplineRecord, ClimbType } from '@/js/types'
 import { disciplineTypeToDisplay } from '@/js/grades/util'
@@ -5,8 +7,51 @@ import { removeTypenameFromDisciplines, climbLeftRightIndexComparator, getClimbP
 import Grade, { GradeContexts } from '@/js/grades/Grade'
 import { ClimbListMiniToolbar } from '../../../manageClimbs/components/ClimbListMiniToolbar'
 
-export const ClimbList: React.FC<{ gradeContext: GradeContexts, climbs: ClimbType[], areaMetadata: AreaMetadataType, editMode: boolean, routePageId?: string }> = ({ gradeContext, climbs, areaMetadata, editMode, routePageId }) => {
-  const sortedClimbs = [...climbs].sort(climbLeftRightIndexComparator)
+export type SortOption = 'left-to-right' | 'name' | 'grade'
+
+const getSortComparator = (sortBy: SortOption, gradeContext: GradeContexts, areaMetadata: AreaMetadataType) => {
+  return (a: ClimbType, b: ClimbType): number => {
+    switch (sortBy) {
+      case 'name':
+        return a.name.localeCompare(b.name)
+      case 'grade': {
+        const gradeA = new Grade(
+          gradeContext,
+          a.grades,
+          removeTypenameFromDisciplines(a.type),
+          areaMetadata.isBoulder
+        )
+        const gradeB = new Grade(
+          gradeContext,
+          b.grades,
+          removeTypenameFromDisciplines(b.type),
+          areaMetadata.isBoulder
+        )
+        const scoreA = gradeA.getScore() ?? 0
+        const scoreB = gradeB.getScore() ?? 0
+        return scoreA - scoreB
+      }
+      case 'left-to-right':
+      default:
+        return climbLeftRightIndexComparator(a, b)
+    }
+  }
+}
+
+export interface ClimbListProps {
+  gradeContext: GradeContexts
+  climbs: ClimbType[]
+  areaMetadata: AreaMetadataType
+  editMode: boolean
+  routePageId?: string
+  sortBy?: SortOption
+}
+
+export const ClimbList: React.FC<ClimbListProps> = ({ gradeContext, climbs, areaMetadata, editMode, routePageId, sortBy = 'left-to-right' }) => {
+  const sortedClimbs = useMemo(() => {
+    const comparator = getSortComparator(sortBy, gradeContext, areaMetadata)
+    return [...climbs].sort(comparator)
+  }, [climbs, sortBy, gradeContext, areaMetadata])
   return (
     <div>
       {climbs.length === 0
