@@ -1,30 +1,26 @@
 import React from 'react'
-import { NextRouter } from 'next/router'
 
 import RouteCard from '../ui/RouteCard'
 import { TypesenseDocumentType } from '../../js/types'
 
-interface ClimbTemplateType extends TypesenseDocumentType {
-  router: NextRouter
-}
+type ClimbTemplateType = TypesenseDocumentType
 
 interface SearchByNameTemplateProps {
   groupKey: string []
   hits: any[]
-  router: NextRouter
 }
 /**
  * Template for rendering indiviual search result item
  * @param param0
  * @returns
  */
-export const SearchByNameTemplate = ({ groupKey, hits, router }: SearchByNameTemplateProps): JSX.Element => {
+export const SearchByNameTemplate = ({ groupKey, hits }: SearchByNameTemplateProps): JSX.Element => {
   return (
     <div>
       <ClimbTypesHeader typeKeys={groupKey} />
       <div>
         {hits.map(
-          ({ document }) => <ClimbTemplate key={document.id} {...document} router={router} />
+          ({ document }) => <ClimbTemplate key={document.id} {...document} />
         )}
       </div>
     </div>
@@ -44,10 +40,10 @@ const ClimbTypesHeader = ({ typeKeys }: { typeKeys: string[] }): JSX.Element =>
  *
  */
 const ClimbTemplate = (props: ClimbTemplateType): JSX.Element => {
-  const { climbName, climbUUID, fa, disciplines, grade, safety, router, areaNames } = props
+  const { climbName, climbUUID, fa, disciplines, grade, safety, areaNames } = props
   const url = `/climb/${climbUUID}`
   return (
-    <div className='py-2' onClick={() => { void router.push(url) }}>
+    <a href={url} className='py-2 block'>
       <RouteCard
         routeName={climbName}
         type={disciplines}
@@ -56,6 +52,6 @@ const ClimbTemplate = (props: ClimbTemplateType): JSX.Element => {
         fa={fa}
         pathTokens={areaNames}
       />
-    </div>
+    </a>
   )
 }
